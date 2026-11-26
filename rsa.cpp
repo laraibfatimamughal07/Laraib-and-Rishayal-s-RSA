@@ -33,6 +33,17 @@ uint64 mod_exp(uint64 b, uint64 n, uint64 m)
     return x;
 }
 
+uint64 gcd(uint64 a, uint64 b)
+{
+    while (b != 0)
+    {
+        uint64 temp = a % b;
+        a = b;
+        b = temp;
+    }
+    return a;
+}
+
 int main()
 {
 }
