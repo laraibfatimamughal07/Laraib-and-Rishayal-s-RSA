@@ -1,7 +1,4 @@
-
-# Executable files
+﻿.vscode/
 *.exe
-
-# Visual Studio compiler object files
 *.obj
-
+*.pdb
