@@ -5,7 +5,7 @@ using namespace std;
 
 int main()
 {
-    uint64 p, q, e, n, d;
+    uint64 p, q, e, n = 0, d = 0;
     try
     {
         cout << "\n******RSA ENCRYPTION DEMO*******\n\n";
@@ -30,7 +30,7 @@ int main()
 
         string message;
         cout << "\nEnter message: ";
-        getline(cin, message);//get INPUT OF MESSAGE
+        getline(cin, message); // get INPUT OF MESSAGE
 
         // ENCRYPTION
         string ciphertext = encrypt_text(message, n, e);
