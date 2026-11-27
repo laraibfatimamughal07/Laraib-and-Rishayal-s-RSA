@@ -1,5 +1,5 @@
 #include <iostream>
-#include <rsa.h>
+#include "rsa.h"
 #include <vector>
 #include <cctype>
 using namespace std;
@@ -49,15 +49,15 @@ long long extended_gcd(long long a, long long b, long long &s, long long &t)
     vector<long long> quotients;
     long long r0 = a;
     long long r1 = b;
-    while(r1!=0)
+    while (r1 != 0)
     {
         quotients.push_back(r0 / r1);
         long long temp = r0 % r1;
         r0 = r1;
         r1 = temp;
     }
-    //r0 is the GCD
-    ///BACK_SUBSTITUTION
+    // r0 is the GCD
+    /// BACK_SUBSTITUTION
     long long x = 1;
     long long y = 0;
     for (int i = quotients.size() - 1; i >= 0; i--)
@@ -67,8 +67,8 @@ long long extended_gcd(long long a, long long b, long long &s, long long &t)
         x = y;
         y = temp - q * y;
     }
-    s=x;
-    t=y;
+    s = x;
+    t = y;
     return r0;
 }
 
@@ -91,32 +91,30 @@ uint64 mod_inverse(uint64 a, uint64 m)
 
 bool is_prime(uint64 n)
 {
-    if(n<2)
-       return false;
-    for(uint64 d = 2; d <= n / d; d++)
+    if (n < 2)
+        return false;
+    for (uint64 d = 2; d <= n / d; d++)
     {
-        if(n%d==0)
-         return false;
-
+        if (n % d == 0)
+            return false;
     }
     return true;
-
 }
 
 void generate_keys(uint64 p, uint64 q, uint64 e, uint64 &n, uint64 &d)
 {
-    //check for COMPOSITE
+    // check for COMPOSITE
     if (!is_prime(p) || !is_prime(q))
     {
         throw invalid_argument("p and q must be prime");
     }
-    //check for SAME
+    // check for SAME
     if (p == q)
     {
         throw invalid_argument("p and q must be different");
     }
-     uint64 phi = (p - 1) * (q - 1);
-    
+    uint64 phi = (p - 1) * (q - 1);
+
     if (e <= 1 || e >= phi || gcd(e, phi) != 1)
     {
         throw invalid_argument("invalid e");
@@ -130,7 +128,7 @@ uint64 encrypt(uint64 M, uint64 n, uint64 e)
     if (M >= n)
     {
         throw invalid_argument("message block too large");
-    }//block CAN'T be RECOVERED
+    } // block CAN'T be RECOVERED
     return mod_exp(M, e, n);
 }
 
@@ -139,7 +137,7 @@ uint64 decrypt(uint64 C, uint64 n, uint64 d)
     if (C >= n)
     {
         throw invalid_argument("ciphertext block too large");
-    }//block CAN'T be RECOVERED
+    } // block CAN'T be RECOVERED
     return mod_exp(C, d, n);
 }
 
@@ -164,15 +162,15 @@ string encrypt_text(const string &text, uint64 n, uint64 e)
     string clean = "";
     for (int i = 0; i < text.length(); i++)
     {
-        if (isalpha(text[i]))// for ALPHABETS ONLY
+        if (isalpha(text[i])) // for ALPHABETS ONLY
         {
-            clean += toupper(text[i]);//CONVERT TO UPPER CASE
+            clean += toupper(text[i]); // CONVERT TO UPPER CASE
         }
     }
     while (clean.length() % k != 0)
     {
         clean += 'X';
-    }//PADDING for valid block SIZE
+    } // PADDING for valid block SIZE
     string result = "";
     for (int i = 0; i < clean.length(); i += k)
     {
@@ -182,14 +180,14 @@ string encrypt_text(const string &text, uint64 n, uint64 e)
         {
             M = M * 100 + (clean[i + j] - 'A');
         }
-        //Encryption
+        // Encryption
         uint64 C = encrypt(M, n, e);
 
         string block = to_string(C);
 
         while (block.length() < to_string(n).length())
         {
-            block = '0' + block;// for SAME LENGTH of allBLOCKS
+            block = '0' + block; // for SAME LENGTH of allBLOCKS
         }
 
         if (result != "")
@@ -199,8 +197,7 @@ string encrypt_text(const string &text, uint64 n, uint64 e)
         result += block;
     }
 
-  return result;
-
+    return result;
 }
 
 string decrypt_text(const string &blocks, uint64 n, uint64 d)
@@ -243,8 +240,4 @@ string decrypt_text(const string &blocks, uint64 n, uint64 d)
         }
     }
     return result;
-}
-
-int main()
-{
 }
