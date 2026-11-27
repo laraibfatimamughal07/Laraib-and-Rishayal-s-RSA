@@ -1,0 +1,7 @@
+
+# Executable files
+*.exe
+
+# Visual Studio compiler object files
+*.obj
+
