@@ -148,23 +148,52 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 document.querySelectorAll('.card').forEach(c=>io.observe(c));
 // API
 const ARGS={keygen:['p','q','e'],encrypt:['n','e','text'],decrypt:['n','d','blocks'],break:['n','e','cipher']};
-let wasm=null,loadErr='';
-const ready=new Promise(res=>{const s=document.createElement('script');s.src='rsa.js';
- s.onload=()=>RSAModule().then(m=>{
+let wasm=null;
+const ready=new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};setTimeout(fin,4000);
+ const s=document.createElement('script');s.src='rsa.js';
+ s.onload=()=>{try{RSAModule().then(m=>{
   wasm=(cmd,a,b,c)=>{const ps=[cmd,a,b,c].map(t=>{const n=m.lengthBytesUTF8(t)+1,p=m._malloc(n);m.stringToUTF8(t,p,n);return p});
-   const out=m.UTF8ToString(m._rsa_call(...ps));ps.forEach(p=>m._free(p));return out};res()}).catch(e=>{loadErr=String(e);res()});
- s.onerror=()=>{loadErr='rsa.js not found (build did not publish it)';res()};document.head.appendChild(s)});
+   const out=m.UTF8ToString(m._rsa_call(...ps));ps.forEach(p=>m._free(p));return out};fin()}).catch(fin)}catch(e){fin()}};
+ s.onerror=fin;document.head.appendChild(s)});
+// Same algorithms as rsa.cpp (BigInt), used only if the C++ engine is not available
+const JS=(()=>{const E=m=>{throw new Error(m)};
+ const N=s=>{s=String(s).trim();if(!/^\d{1,19}$/.test(s))E('Enter whole numbers only');return BigInt(s)};
+ const modexp=(b,n,m)=>{let x=1n%m,p=b%m;while(n>0n){if(n&1n)x=x*p%m;p=p*p%m;n>>=1n}return x};
+ const gcd=(a,b)=>{while(b){[a,b]=[b,a%b]}return a};
+ const egcd=(a,b)=>{const qs=[];let r0=a,r1=b;while(r1!==0n){qs.push(r0/r1);[r0,r1]=[r1,r0%r1]}let x=1n,y=0n;for(let i=qs.length-1;i>=0;i--)[x,y]=[y,x-qs[i]*y];return[r0,x,y]};
+ const inv=(a,m)=>{const[g,s]=egcd(a,m);if(g!==1n)E('no inverse');let r=s%m;if(r<0n)r+=m;return r};
+ const prime=n=>{if(n<2n)return false;for(let d=2n;d<=n/d;d++)if(n%d===0n)return false;return true};
+ const bsize=n=>{let z=25n;if(z>=n)E('modulus too small');let k=1;while(k<9){const t=z*100n+25n;if(t>=n)break;z=t;k++}return k};
+ const enc=(M,n,e)=>{if(M>=n)E('message block too large');return modexp(M,e,n)};
+ const dec=(C,n,d)=>{if(C>=n)E('ciphertext block too large');return modexp(C,d,n)};
+ const pad=(c,n)=>c.toString().padStart(n.toString().length,'0');
+ const clean=t=>t.replace(/[^A-Za-z]/g,'').toUpperCase();
+ const decText=(s,n,d)=>{const k=bsize(n),nums=[];let cur=0n,has=false;
+  for(const ch of s){if(ch>='0'&&ch<='9'){cur=cur*10n+BigInt(ch);has=true}else if(ch===' '){if(has)nums.push(cur);cur=0n;has=false}else E('invalid character in ciphertext')}
+  if(has)nums.push(cur);let out='';
+  for(const C of nums){let M=dec(C,n,d),l='';for(let i=0;i<k;i++){const v=Number(M%100n);if(v>25)E('invalid letter code');l=String.fromCharCode(65+v)+l;M/=100n}out+=l}return out};
+ return{
+ keygen:({p,q,e})=>{p=N(p);q=N(q);e=N(e);if(!prime(p)||!prime(q))E('p and q must be prime');if(p===q)E('p and q must be different');
+  const phi=(p-1n)*(q-1n);if(e<=1n||e>=phi||gcd(e,phi)!==1n)E('invalid e');const n=p*q;return{ok:true,n:String(n),e:String(e),d:String(inv(e,phi)),k:bsize(n)}},
+ encrypt:({n,e,text})=>{n=N(n);e=N(e);const k=bsize(n),c=clean(text);let p=c;while(p.length%k)p+='X';
+  const M=[],C=[];for(let i=0;i<p.length;i+=k){let m=0n;for(let j=0;j<k;j++)m=m*100n+BigInt(p.charCodeAt(i+j)-65);M.push(String(m));C.push(pad(enc(m,n,e),n))}
+  return{ok:true,k,cleaned:c,padded:p,letters:[...p],codes:[...p].map(x=>x.charCodeAt(0)-65),M,cipher:C.join(' ')}},
+ decrypt:({n,d,blocks})=>({ok:true,text:decText(blocks,N(n),N(d))}),
+ break:({n,e,cipher})=>{n=N(n);e=N(e);let p=0n;for(let t=2n;t<=n/t;t++)if(n%t===0n){p=t;break}
+  if(p===0n)E('n is prime - nothing to factor');const q=n/p,phi=(p-1n)*(q-1n),d=inv(e,phi);
+  return{ok:true,p:String(p),q:String(q),phi:String(phi),d:String(d),text:decText(cipher,n,d)}}}})();
 async function api(cmd,body){await ready;
  try{
   if(wasm)return JSON.parse(wasm(cmd,...ARGS[cmd].map(k=>String(body[k]??''))));
-  if(location.hostname.endsWith('github.io'))return{ok:false,error:'C++ module failed to load: '+loadErr};
-  const r=await fetch('api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json();
- }catch(e){return{ok:false,error:'Internal error: '+e}}}
+  if(!location.hostname.endsWith('github.io')){try{const r=await fetch('api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json()}catch(e){}}
+  return JS[cmd](body);
+ }catch(e){return{ok:false,error:e.message}}}
+$('p').value='43';$('q').value='59';$('e').value='13';
 const tol=s=>s.trim();
 $('gen').onclick=async()=>{$('kerr').textContent='';
  const r=await api('keygen',{p:tol($('p').value),q:tol($('q').value),e:tol($('e').value)});
  if(!r.ok){$('kerr').textContent='Error: '+r.error;return}
- $('vn').textContent=r.n;$('ve').textContent=r.e;$('vd').textContent=r.d;$('vk').textContent=r.k;
+ $('kerr').textContent='';$('vn').textContent=r.n;$('ve').textContent=r.e;$('vd').textContent=r.d;$('vk').textContent=r.k;
  window.K=r;$('dn').value=r.n;$('dd').value=r.d;$('bn').value=$('bn').value}
 $('encb').onclick=async()=>{$('eerr').textContent='';
  if(!window.K){$('eerr').textContent='Generate keys first.';return}
