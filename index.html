@@ -147,7 +147,19 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}}),{threshold:.2});
 document.querySelectorAll('.card').forEach(c=>io.observe(c));
 // API
-async function api(cmd,body){const r=await fetch('/api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+const ARGS={keygen:['p','q','e'],encrypt:['n','e','text'],decrypt:['n','d','blocks'],break:['n','e','cipher']};
+let wasm=null,loadErr='';
+const ready=new Promise(res=>{const s=document.createElement('script');s.src='rsa.js';
+ s.onload=()=>RSAModule().then(m=>{
+  wasm=(cmd,a,b,c)=>{const ps=[cmd,a,b,c].map(t=>{const n=m.lengthBytesUTF8(t)+1,p=m._malloc(n);m.stringToUTF8(t,p,n);return p});
+   const out=m.UTF8ToString(m._rsa_call(...ps));ps.forEach(p=>m._free(p));return out};res()}).catch(e=>{loadErr=String(e);res()});
+ s.onerror=()=>{loadErr='rsa.js not found (build did not publish it)';res()};document.head.appendChild(s)});
+async function api(cmd,body){await ready;
+ try{
+  if(wasm)return JSON.parse(wasm(cmd,...ARGS[cmd].map(k=>String(body[k]??''))));
+  if(location.hostname.endsWith('github.io'))return{ok:false,error:'C++ module failed to load: '+loadErr};
+  const r=await fetch('api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json();
+ }catch(e){return{ok:false,error:'Internal error: '+e}}}
 const tol=s=>s.trim();
 $('gen').onclick=async()=>{$('kerr').textContent='';
  const r=await api('keygen',{p:tol($('p').value),q:tol($('q').value),e:tol($('e').value)});
