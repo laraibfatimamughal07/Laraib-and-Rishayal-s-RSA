@@ -19,7 +19,7 @@ jobs:
       - name: Compile rsa.cpp to WebAssembly
         run: |
           mkdir dist
-          emcc -std=c++17 -O2 -fexceptions rsa.cpp api.cpp -o dist/rsa.js \
+          em++ -std=c++17 -O2 -fexceptions rsa.cpp api.cpp -o dist/rsa.js \
             -sMODULARIZE=1 -sEXPORT_NAME=RSAModule \
             -sEXPORTED_FUNCTIONS=_rsa_call -sEXPORTED_RUNTIME_METHODS=cwrap -sENVIRONMENT=web
           cp index.html dist/
