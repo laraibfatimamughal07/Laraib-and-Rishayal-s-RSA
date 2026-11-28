@@ -194,12 +194,64 @@ async function api(cmd,body){await ready;
  }catch(e){return{ok:false,error:e.message}}}
 $('p').value='43';$('q').value='59';$('e').value='13';
 const tol=s=>s.trim();
-$('gen').onclick=async()=>{$('kerr').textContent='';
+
+// SOFT RSA SOUND EFFECTS
+let audioCtx;
+
+function playSound(type) {
+    try {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+       const sounds = {
+    generate: [659.25, 783.99, 1046.50],
+    encrypt: [523.25, 659.25, 783.99],
+    decrypt: [783.99, 659.25, 523.25],
+    break: [440, 554.37, 659.25]
+};
+        const notes = sounds[type];
+
+        notes.forEach((frequency, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            const start = audioCtx.currentTime + i * 0.12;
+            const duration = 0.22;
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(frequency, start);
+
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(0.09, start + 0.035);
+            gain.gain.exponentialRampToValueAtTime(
+                0.0001, start + duration
+            );
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(start);
+            osc.stop(start + duration);
+        });
+
+    } catch (error) {
+        console.log('Audio unavailable:', error);
+    }
+}
+
+$('gen').onclick=async()=>{
+    playSound('generate');
  const r=await api('keygen',{p:tol($('p').value),q:tol($('q').value),e:tol($('e').value)});
  if(!r.ok){$('kerr').textContent='Error: '+r.error;return}
  $('kerr').textContent='';$('vn').textContent=r.n;$('ve').textContent=r.e;$('vd').textContent=r.d;$('vk').textContent=r.k;
  window.K=r;$('dn').value=r.n;$('dd').value=r.d;$('bn').value=$('bn').value}
-$('encb').onclick=async()=>{$('eerr').textContent='';
+$('encb').onclick=async()=>{
+ playSound('encrypt');
  if(!window.K){$('eerr').textContent='Generate keys first.';return}
  const r=await api('encrypt',{n:K.n,e:K.e,text:$('pt').value});
  if(!r.ok){$('eerr').textContent='Error: '+r.error;return}
@@ -210,11 +262,13 @@ $('encb').onclick=async()=>{$('eerr').textContent='';
  grp(r.M.map((m,i)=>['M'+(i+1),m]),'m');arrow();
  grp(r.cipher.split(' ').map((c,i)=>['C'+(i+1),c]),'m');
  $('ct').textContent=r.cipher;$('ci').value=r.cipher}
-$('decb').onclick=async()=>{$('derr').textContent='';
+$('decb').onclick=async()=>{
+ playSound('decrypt');
  const r=await api('decrypt',{n:tol($('dn').value),d:tol($('dd').value),blocks:$('ci').value});
  if(!r.ok){$('derr').textContent='Error: '+r.error;$('rec').textContent='';return}
  $('rec').textContent=r.text}
-$('brkb').onclick=async()=>{$('berr').textContent='';
+$('brkb').onclick=async()=>{
+ playSound('break');
  const r=await api('break',{n:tol($('bn').value),e:tol($('be').value),cipher:$('bc').value});
  if(!r.ok){$('berr').textContent='Error: '+r.error;return}
  $('bpq').textContent=r.p+' , '+r.q;$('bd').textContent=r.d;$('bm').textContent=r.text}
