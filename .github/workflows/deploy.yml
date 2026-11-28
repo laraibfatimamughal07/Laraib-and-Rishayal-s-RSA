@@ -21,7 +21,7 @@ jobs:
           mkdir dist
           em++ -std=c++17 -O2 -fexceptions rsa.cpp api.cpp -o dist/rsa.js \
             -sMODULARIZE=1 -sEXPORT_NAME=RSAModule \
-            -sEXPORTED_FUNCTIONS=_rsa_call -sEXPORTED_RUNTIME_METHODS=cwrap -sENVIRONMENT=web
+            -sEXPORTED_FUNCTIONS=_rsa_call,_malloc,_free -sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8 -sENVIRONMENT=web
           cp index.html dist/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
