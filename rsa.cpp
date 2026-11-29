@@ -93,7 +93,7 @@ bool is_prime(uint64 n)
 {
     if (n < 2)
         return false;
-    for (uint64 d = 2; d <= n / d; d++)
+    for (uint64 d = 2; d*d <= n ; d++)
     {
         if (n % d == 0)
             return false;
