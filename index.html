@@ -91,7 +91,13 @@ textarea{width:100%;height:170px;resize:none;font-size:18px}
     <div class="row"><b>e</b><input id="e" value="13" inputmode="numeric"></div>
     <button id="gen">GENERATE KEYS</button><div class="err" id="kerr"></div></div>
   <div><p class="lab">PUBLIC KEY</p><div class="box"><i>n</i><s id="vn"></s><i>e</i><s id="ve"></s></div>
-    <p class="lab">PRIVATE KEY</p><div class="box"><i>d</i><s id="vd" style="min-width:160px"></s></div>
+    <p class="lab">PRIVATE KEY</p>
+<div class="box">
+    <i>n</i>
+    <s id="vnd"></s>
+    <i>d</i>
+    <s id="vd"></s>
+</div>
     <p class="lab">BLOCK SIZE</p><div class="box"><i>k</i><s id="vk"></s></div></div></div>
 </section>
 
@@ -251,7 +257,14 @@ $('gen').onclick=async()=>{
     playSound('generate');
  const r=await api('keygen',{p:tol($('p').value),q:tol($('q').value),e:tol($('e').value)});
  if(!r.ok){$('kerr').textContent='Error: '+r.error;return}
- $('kerr').textContent='';$('vn').textContent=r.n;$('ve').textContent=r.e;$('vd').textContent=r.d;$('vk').textContent=r.k;
+ $('kerr').textContent='';
+$('vn').textContent=r.n;
+$('ve').textContent=r.e;
+
+$('vnd').textContent=r.n;
+$('vd').textContent=r.d;
+
+$('vk').textContent=r.k;
  window.K=r;$('dn').value=r.n;$('dd').value=r.d;$('bn').value=$('bn').value}
 $('encb').onclick=async()=>{
  playSound('encrypt');
