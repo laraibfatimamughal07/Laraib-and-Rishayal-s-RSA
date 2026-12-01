@@ -30,7 +30,7 @@ int main()
     }
     int k = block_size(n);
     cout << "Public Key: n= " << n << ", e= " << e << endl;
-    cout << "Private Key: d= " << d << endl;
+    cout << "Private Key: n= " << n << ", d= " << d << endl;
     cout << "Block size: " << k << " letters" << endl;
 
     cin.ignore(1000, '\n');
