@@ -1,5 +1,5 @@
-## This is Laraib's and Rishayal's Discrete Structures projects.
-Stay tuned, We are working on it!!!!! 
+## This is Laraib's and Rishayal's Discrete Structures project for semester 03.
+
 # RSA Encryption and Decryption Project
 
 ## Overview
@@ -109,4 +109,4 @@ The program converts messages to uppercase, removes non-alphabetic characters, a
 
 For example, `HELLO` becomes `HELLOX` before encryption.
 
-## we are still working on it!!! and its not done yett :/
+## This project is completed, Yayyyy :)
